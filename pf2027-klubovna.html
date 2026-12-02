@@ -208,7 +208,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
 (() => {
   // ---------------- data ----------------
   // Text pro tajné heslo „Sojka“ (napiš do pole „Někdo další?“). Nový řádek = \n
-  const SOJKA_TEXT = '';
+  const SOJKA_TEXT = 'Skvělé! Pavlýk, Horyna a všichni Foglarovi hrdinové by na Tebe byli hrdí!';
   const TABOR_START = '2027-07-17';   // termín tábora, např. '2027-07-10' (prázdné = počítadlo se neukáže)
   // [klíč do odkazu, jméno, oslovení (5. pád)]
   const KLUCI = [
@@ -358,7 +358,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
     const other = ($('otherName').value || '').trim().replace(/\s+/g, ' ') || (state.gender === 'f' ? 'kamarádko' : 'kamaráde');
     const p = state.who === 'jiny' ? ['jiny', other, other] : PARTA.find(x => x[0] === state.who);
     if (state.who === 'jiny' && other.toLowerCase() === 'sojka')
-      return { name: 'Sojka', voc: 'Pavlýku', hi: 'Pavlýku,', msg: SOJKA_TEXT || 'Heslo přijato. Sojka tě zdraví!', sojka: true };
+      return { name: 'Sojka', voc: 'Sojko', hi: 'Heslo přijato!', msg: SOJKA_TEXT || 'Heslo přijato. Sojka tě zdraví!', sojka: true };
     const wishes = joinCz(state.wishes.map(k => WISHES[k][1]));
     const sideLine = SIDES[state.side].line;
     return { name: p[1], voc: p[2], hi: `Ahoj ${p[2]}!`, msg: `Do roku 2027 ti přeju ${wishes}. ${sideLine} ${DRINKS[state.drink].line} Uvidíme se u táboráku!` };
