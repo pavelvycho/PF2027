@@ -71,7 +71,7 @@ h1 span { color: var(--accent-2); }
 .scratch { position: relative; min-height: 270px; border: 1px dashed rgba(60, 40, 20, 0.35); border-radius: 2px; }
 .reveal { padding: 20px clamp(14px, 3vw, 26px); display: grid; gap: 12px; align-content: center; min-height: 270px; }
 .reveal .hi { margin: 0; font-family: var(--f-type); font-size: clamp(20px, 2.8vw, 26px); color: var(--accent); }
-.ink { position: absolute; right: 26px; bottom: 96px; margin: 0; font-family: var(--f-type); font-size: clamp(20px, 3vw, 28px); color: #8a4b1c; opacity: 0; transform: rotate(-5deg); transition: opacity 1.4s; pointer-events: none; text-shadow: 0 0 8px rgba(200, 120, 40, 0.45); }
+.ink { position: absolute; left: 50%; top: 50%; white-space: nowrap; background: rgba(239, 228, 201, 0.9); padding: 4px 12px; border-radius: 4px; margin: 0; font-family: var(--f-type); font-size: clamp(20px, 3vw, 28px); color: #8a4b1c; opacity: 0; transform: translate(-50%, -50%) rotate(-5deg); transition: opacity 1.4s; z-index: 5; pointer-events: none; text-shadow: 0 0 8px rgba(200, 120, 40, 0.45); }
 .ink.on { opacity: 0.92; }
 .reveal .msg { white-space: pre-line; margin: 0; font-family: var(--f-type); font-size: clamp(17px, 2.2vw, 21px); line-height: 1.55; }
 .reveal .pf { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
@@ -417,7 +417,13 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
   const sheet = document.querySelector('.sheet');
   sheet.addEventListener('pointerdown', e => {
     holdAt = [e.clientX, e.clientY]; clearTimeout(holdT);
-    holdT = setTimeout(() => { const ink = $('ink'); ink.classList.add('on'); setTimeout(() => ink.classList.remove('on'), 4500); }, 800);
+    const at = holdAt;
+    holdT = setTimeout(() => {
+      const ink = $('ink'), r = sheet.getBoundingClientRect(), half = Math.min(ink.offsetWidth / 2 + 8, r.width / 2);
+      ink.style.left = Math.max(half, Math.min(r.width - half, at[0] - r.left)) + 'px';     // right where the finger is
+      ink.style.top = Math.max(30, Math.min(r.height - 30, at[1] - r.top)) + 'px';
+      ink.classList.add('on'); setTimeout(() => ink.classList.remove('on'), 4500);
+    }, 800);
   });
   sheet.addEventListener('pointermove', e => { if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 10) { clearTimeout(holdT); holdAt = null; } });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => sheet.addEventListener(ev, () => { clearTimeout(holdT); holdAt = null; }));
