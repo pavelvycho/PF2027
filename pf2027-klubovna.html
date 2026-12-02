@@ -233,7 +233,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
     sipek: { label: 'Šípek', a: '#b0344d', b: '#f08ca0' },
     levandule: { label: 'Levandule', a: '#6a4c93', b: '#c3a9e6' }
   };
-  const MUSIC = { kytara: 'Táborová kytara', rock: 'Rock', pop: 'Pop', bit: '8bit' };
+  const MUSIC = { whisky: 'Whiskey in the Jar', kytara: 'Táborová kytara', rock: 'Rock', pop: 'Pop', bit: '8bit' };
   const WISHES = {
     zdravi: ['Zdraví', 'pevné zdraví'],
     laska: ['Láska', 'spoustu lásky'],
@@ -265,7 +265,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
     voda: { label: 'Voda (fuj)', line: 'A když už voda, tak aspoň ze studánky. Fuj!',
       svg: `<g ${DS}><path d="M19.5 28 q4 -3 8 0 t8 0 t8 0 l-2.6 28 h-18.8 z" fill="#8fb4e8" fill-opacity="0.35" stroke="none"/><path d="M18 14 l4 42 h20 l4 -42"/><circle cx="28" cy="39" r="1.4" fill="currentColor"/><circle cx="36" cy="39" r="1.4" fill="currentColor"/><path d="M27 49 q5 -4 10 0"/></g>` }
   };
-  const state = { gender: 'm', who: 'zapa', side: 'sipy', color: 'tabor', music: 'kytara', wishes: ['zdravi', 'pohoda'], drink: 'pivo' };
+  const state = { gender: 'm', who: 'zapa', side: 'sipy', color: 'tabor', music: 'whisky', wishes: ['zdravi', 'pohoda'], drink: 'pivo' };
   const DEFAULT_WHO = { m: 'zapa', f: 'alena' };
   function fromHash() {
     let k = location.hash.replace('#', '').toLowerCase(); k = ALIAS[k] || k;
@@ -603,7 +603,42 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
       o.connect(g); g.connect(d); o.start(t); vib.start(t); o.stop(t + len + 0.05); vib.stop(t + len + 0.05);
     }
 
+    // Whiskey in the Jar – Irish traditional song (public domain); melody as [MIDI note, length in eighths], 12 bars of 4/4 in G
+    const WJ = [
+      [74,1.5],[74,.5],[74,1],[76,1],[74,1],[71,2],[74,1],  [76,1.5],[76,.5],[76,1],[78,1],[76,1],[71,2],[76,1],
+      [76,1.5],[76,.5],[76,1],[78,1],[79,2],[78,1],[76,1],  [74,1],[74,1],[79,1],[78,1],[76,1],[71,2],[71,1],
+      [74,1.5],[74,.5],[74,1],[76,1],[74,1],[71,2],[74,1],  [76,1.5],[76,.5],[76,1],[78,1],[76,1],[71,2],[76,1],
+      [76,1.5],[76,.5],[76,1],[78,1],[79,2],[78,1],[76,1],  [74,1],[74,1],[79,1],[78,1],[76,1],[74,1],[71,1],[67,1],
+      [69,2],[69,1],[69,1],[69,1],[62,1],[64,1],[66,1],     [67,1],[71,1],[71,1],[69,1],[71,.5],[72,.5],[74,3],
+      [null,1],[76,1],[76,1],[74,1],[76,.5],[78,.5],[79,2],[76,1],  [74,1],[71,1],[69,1],[71,1],[67,3],[71,1]
+    ];
+    const WJ_EV = {}; { let pos = 0; for (const [n, d] of WJ) { if (n) WJ_EV[Math.round(pos * 2)] = [n, d]; pos += d; } }
+    const WJ_LEN = 192, WQ = 60 / 112 / 4;            // 12 bars × 16 sixteenths
+    // chord per beat (4 per bar)
+    const WJ_CH = ['G','G','G','G', 'Em','Em','Em','Em', 'C','C','C','C', 'G','G','Em','Em', 'G','G','G','G', 'Em','Em','Em','Em', 'C','C','C','C', 'G','G','G','G',
+                   'D7','D7','D7','D7', 'G','G','G','G', 'C','C','C','C', 'G','D7','G','G'];
+    const WT = { G: [55, 59, 62], Em: [52, 55, 59], C: [48, 52, 55], D7: [50, 54, 57, 60] };
+    function whistle(m, t, len) {
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f(m);
+      const o2 = ac.createOscillator(); o2.type = 'sine'; o2.frequency.value = f(m) * 2; const g2 = ac.createGain(); g2.gain.value = 0.18; o2.connect(g2);
+      const vib = ac.createOscillator(); vib.frequency.value = 5.5; const vg = ac.createGain(); vg.gain.value = 7; vib.connect(vg); vg.connect(o.detune); vg.connect(o2.detune);
+      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.1, t + 0.025);
+      g.gain.setValueAtTime(0.1, t + Math.max(0.03, len - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.04);
+      o.connect(g); g2.connect(g); g.connect(comp);
+      [o, o2, vib].forEach(x => { x.start(t); x.stop(t + len + 0.1); });
+    }
+    function schedWhisky(t, s) {
+      const e = s % WJ_LEN, k = e % 16, beat = Math.floor(e / 4);
+      const ev = WJ_EV[e]; if (ev) whistle(ev[0], t, ev[1] * 2 * WQ * 0.95);
+      const tri = WT[WJ_CH[beat]];
+      if (k === 0 || k === 8) pluck(tri[0] - 12, t, 0.42);                              // bass on 1 and 3
+      if (k === 4 || k === 12) tri.concat(tri[0] + 12).forEach((m, i) => pluck(m, t + i * 0.012, 0.15));   // chord on 2 and 4
+      if (k === 6 || k === 14) tri.slice().reverse().forEach((m, i) => pluck(m + 12, t + i * 0.01, 0.07));  // light up-strum
+      if (k % 4 === 0) { const o = ac.createOscillator(); o.frequency.setValueAtTime(k === 0 ? 120 : 95, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.15); envTo(o, t, 0.002, 0.22, k === 0 ? 0.35 : 0.2); o.start(t); o.stop(t + 0.3); }   // bodhrán
+      if (k % 4 === 2) noise(t, 0.04, 0.035, 'bandpass', 2500, 0.8);
+    }
     function schedStep(t, s) {
+      if (genre === 'whisky') { schedWhisky(t, s); return; }
       const S = SONGS[genre], q = 60 / S.bpm / 4;
       const barAbs = Math.floor(s / 16) % 16, sec = Math.floor(barAbs / 4), barInSec = barAbs % 4, k = s % 16;
       const chord = S.sec[sec][barInSec];
@@ -666,11 +701,11 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
     }
     function start(g) {
       if (!ac) return;
-      genre = g; if (!melodies[g]) melodies[g] = compose(g);
+      genre = g; if (SONGS[g] && !melodies[g]) melodies[g] = compose(g);
       step = 0; nextT = ac.currentTime + 0.08;
       if (timer) clearInterval(timer);
       timer = setInterval(() => {
-        const q = 60 / SONGS[genre].bpm / 4;
+        const q = genre === 'whisky' ? WQ : 60 / SONGS[genre].bpm / 4;
         while (nextT < ac.currentTime + 0.2) { schedStep(nextT, step); nextT += q; step++; }
       }, 25);
       api.playing = true;
