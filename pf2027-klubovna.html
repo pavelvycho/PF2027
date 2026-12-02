@@ -180,19 +180,15 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
         <div class="chips" id="drinks"></div>
       </fieldset>
       <fieldset>
-        <legend>Hudba ke zprávě</legend>
-        <div class="chips" id="music"></div>
-        <p class="small">Hudba začne hrát, jakmile začneš šifru stírat.</p>
-      </fieldset>
-      <fieldset>
         <legend>Co si do roku 2027 přeješ? (až tři věci)</legend>
         <div class="chips" id="wishes"></div>
       </fieldset>
       <div class="row">
         <button class="btn mobile-only" id="toSheet">Hotovo, ukaž vzkaz ↓</button>
         <button class="btn" id="again">Zašifrovat znovu</button>
-        <button class="btn ghost" id="mute" aria-pressed="false">Ztlumit hudbu</button>
+        <button class="btn ghost" id="mute" aria-pressed="false">Vypnout hudbu</button>
       </div>
+      <p class="small">Při stírání šifry začne hrát Whiskey in the Jar.</p>
     </section>
   </div>
 </div>
@@ -309,7 +305,6 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
   let ot; $('otherName').addEventListener('input', () => { clearTimeout(ot); ot = setTimeout(() => render(true), 450); });
   Object.entries(SIDES).forEach(([k, v]) => $('side').append(chip('side', k, `<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[v.icon]}</svg>${v.label}`, state.side === k)));
   Object.entries(COLORS).forEach(([k, v]) => $('colors').append(chip('col', k, `<span class="sw" style="background:${v.a}"></span>${v.label}`, state.color === k)));
-  Object.entries(MUSIC).forEach(([k, v]) => $('music').append(chip('mus', k, v, state.music === k)));
   Object.entries(WISHES).forEach(([k, v]) => $('wishes').append(chip('wish', k, v[0], state.wishes.includes(k))));
   Object.entries(DRINKS).forEach(([k, v]) => $('drinks').append(chip('drink', k, `<svg viewBox="0 0 64 64" aria-hidden="true">${v.svg}</svg>${v.label}`, state.drink === k)));
 
@@ -331,7 +326,6 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
   });
   single($('side'), 'side', k => { state.side = k; render(true); });
   single($('colors'), 'color', k => { state.color = k; render(false); });
-  single($('music'), 'music', k => { state.music = k; if (music.playing) music.start(k); });
   single($('drinks'), 'drink', k => { state.drink = k; render(true); });
   $('wishes').addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
@@ -716,7 +710,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
   })();
   $('mute').addEventListener('click', e => {
     const b = e.currentTarget; const on = b.getAttribute('aria-pressed') !== 'true';
-    b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Zapnout hudbu' : 'Ztlumit hudbu'; music.setMuted(on);
+    b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Zapnout hudbu' : 'Vypnout hudbu'; music.setMuted(on);
   });
 
   window.addEventListener('hashchange', () => {
