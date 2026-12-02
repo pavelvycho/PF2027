@@ -272,7 +272,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
     voda: { label: 'Voda (fuj)', line: 'A když už voda, tak aspoň ze studánky. Fuj!',
       svg: `<g ${DS}><path d="M19.5 28 q4 -3 8 0 t8 0 t8 0 l-2.6 28 h-18.8 z" fill="#8fb4e8" fill-opacity="0.35" stroke="none"/><path d="M18 14 l4 42 h20 l4 -42"/><circle cx="28" cy="39" r="1.4" fill="currentColor"/><circle cx="36" cy="39" r="1.4" fill="currentColor"/><path d="M27 49 q5 -4 10 0"/></g>` }
   };
-  const state = { gender: 'm', who: 'zapa', side: 'sipy', color: 'tabor', music: 'whisky', wishes: ['zdravi', 'pohoda'], drink: 'pivo' };
+  const state = { gender: null, who: null, side: 'sipy', color: 'tabor', music: 'whisky', wishes: ['zdravi', 'pohoda'], drink: 'pivo' };
   const DEFAULT_WHO = { m: 'zapa', f: 'alena' };
   function fromHash() {
     let k = location.hash.replace('#', '').toLowerCase(); k = ALIAS[k] || k;
@@ -307,6 +307,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
   $('gender').append(chip('gen', 'f', 'Pro holku', state.gender === 'f'), chip('gen', 'm', 'Pro kluka', state.gender === 'm'));
   function buildWho() {
     $('who').innerHTML = '';
+    if (!state.gender) { $('who').innerHTML = '<p class="small">Nejdřív vyber, pro koho je vzkaz.</p>'; $('otherBox').hidden = true; return; }
     PARTA.filter(p => p[3] === state.gender).forEach(([k, n]) => $('who').append(chip('who', k, n, state.who === k)));
     $('who').append(chip('who', 'jiny', 'Někdo další?', state.who === 'jiny'));
     $('otherName').placeholder = state.gender === 'f' ? 'třeba Jitko, Teto, Šéfko' : 'třeba Honzo, Strejdo, Šéfe';
@@ -328,7 +329,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
   }
   single($('gender'), 'gender', k => {
     if (state.gender === k) return;
-    state.gender = k; state.who = DEFAULT_WHO[k]; buildWho(); render(true);
+    state.gender = k; state.who = null; buildWho(); render(true);
   });
   single($('who'), 'who', k => {
     state.who = k; $('otherBox').hidden = k !== 'jiny';
@@ -355,6 +356,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
   // ---------------- message ----------------
   function joinCz(list) { return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' a ' + list[list.length - 1]; }
   function compose() {
+    if (!state.who) return { name: '?', voc: '', hi: '', msg: '', empty: true };
     const other = ($('otherName').value || '').trim().replace(/\s+/g, ' ') || (state.gender === 'f' ? 'kamarádko' : 'kamaráde');
     const p = state.who === 'jiny' ? ['jiny', other, other] : PARTA.find(x => x[0] === state.who);
     if (state.who === 'jiny' && other.toLowerCase() === 'sojka')
@@ -384,6 +386,18 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
       cx.fillRect(Math.random() * W, Math.random() * H, Math.random() * 3 + 0.5, Math.random() * 1.2 + 0.3);
     }
     const m = compose();
+    if (m.empty) {                                    // nobody chosen yet: ask first
+      const phone = window.innerWidth <= 860, fs1 = Math.max(20, Math.min(30, W / 18));
+      cx.fillStyle = 'rgba(43, 34, 25, 0.88)'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      cx.font = `400 ${fs1}px "Special Elite", "Courier New", monospace`;
+      cx.fillText('Nejdřív si vyber, kdo jsi.', W / 2, H / 2 - fs1 * 0.7);
+      cx.font = `400 ${fs1 * 0.6}px "Courier Prime", "Courier New", monospace`; cx.fillStyle = 'rgba(110, 93, 71, 0.95)';
+      cx.fillText(phone ? 'Volby najdeš nad vzkazem ↑' : 'Volby najdeš vpravo →', W / 2, H / 2 + fs1 * 0.6);
+      cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+      cx.globalCompositeOperation = 'destination-out';
+      revealed = false; strokes = 0; cv.style.opacity = '1'; cv.style.transition = 'none'; cv.hidden = false;
+      return;
+    }
     const text = toMorse(`${m.hi} ${m.msg} PF 2027 VYCHO`);
     const fs = Math.max(15, Math.min(22, W / 30));
     cx.font = `700 ${fs}px "Courier Prime", "Courier New", monospace`;
@@ -406,7 +420,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
   }
   let last = null;
   function pt(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-  cv.addEventListener('pointerdown', e => { scratching = true; last = pt(e); cv.setPointerCapture(e.pointerId); scratchAt(...last); music.ensure(); });
+  cv.addEventListener('pointerdown', e => { if (!state.who) return; scratching = true; last = pt(e); cv.setPointerCapture(e.pointerId); scratchAt(...last); music.ensure(); });
   cv.addEventListener('pointermove', e => {
     if (!scratching) return; const p = pt(e);
     const dx = p[0] - last[0], dy = p[1] - last[1], n = Math.max(1, Math.hypot(dx, dy) / 8);
@@ -415,7 +429,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
   });
   const stop = () => { scratching = false; };
   cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
-  cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); music.ensure(); finish(); } });
+  cv.addEventListener('keydown', e => { if (state.who && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); music.ensure(); finish(); } });
   // ---------------- easter eggs ----------------
   // hold a finger on the paper → invisible ink appears
   let holdT = null, holdAt = null;
@@ -473,7 +487,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
     const m = compose();
     $('hi').textContent = m.hi; $('msg').textContent = m.msg;
     $('drinkImg').innerHTML = DRINKS[state.drink].svg;
-    $('stampTop').textContent = `Přísně tajné · jen pro: ${m.name}`;
+    $('stampTop').textContent = m.empty ? 'Přísně tajné · jen pro členy' : `Přísně tajné · jen pro: ${m.name}`;
     $('roster').innerHTML = PARTA.map(([k, n], i) => `<span class="${k === state.who ? 'me' : ''}" style="--r:${((i * 37) % 7) - 3}deg">${n}</span>`).join('');
     $('bonus').textContent = toMorse('Tabor 2027 se blizi');
     if (TABOR_START) {
