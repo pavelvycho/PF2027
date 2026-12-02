@@ -40,7 +40,12 @@ h1 span { color: var(--accent-2); }
 .lede { margin: 0; color: var(--cream-muted); max-width: 60ch; }
 
 .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 26px; align-items: start; }
-@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.mobile-only { display: none !important; }
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .choices { order: -1; }              /* phone: choose first, then the message */
+  .mobile-only { display: inline-flex !important; }
+}
 
 /* ---------- the paper ---------- */
 .sheet {
@@ -184,6 +189,7 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
         <div class="chips" id="wishes"></div>
       </fieldset>
       <div class="row">
+        <button class="btn mobile-only" id="toSheet">Hotovo, ukaž vzkaz ↓</button>
         <button class="btn" id="again">Zašifrovat znovu</button>
         <button class="btn ghost" id="mute" aria-pressed="false">Ztlumit hudbu</button>
       </div>
@@ -336,6 +342,10 @@ legend { padding: 0; margin-bottom: 8px; font-family: var(--f-mono); font-size: 
     render(true);
   });
   $('again').addEventListener('click', () => render(true));
+  $('toSheet').addEventListener('click', () => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelector('.sheet').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
 
   // ---------------- message ----------------
   function joinCz(list) { return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' a ' + list[list.length - 1]; }
